@@ -1,6 +1,10 @@
 /*
  * Copyright 2026 Philterd, LLC
  *
+ * Modified 2026: Added "Replace with" (STATIC_REPLACE) UI support for Custom Identifiers.
+ *   - CustomIdentifiersForm: Added "Replace With" ListView column and deep-cloned Identifier.Strategies.
+ *   - CustomIdentifierForm: Added _replaceWith TextBox to read/write IdentifierFilterStrategy (Strategy = "STATIC_REPLACE").
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -15,6 +19,7 @@
  */
 
 using Phileas.Policy.Filters;
+using Phileas.Policy.Filters.Strategies;
 
 namespace PhilterDesktop.PolicyEditing
 {
@@ -47,14 +52,15 @@ namespace PhilterDesktop.PolicyEditing
 
             Text = "Custom Identifiers";
             StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(540, 340);
-            MinimumSize = new Size(420, 300);
+            ClientSize = new Size(620, 340);
+            MinimumSize = new Size(460, 300);
             AcceptButton = _ok;
             CancelButton = _cancel;
 
             // Column widths aren't scaled with the form, so scale them here.
-            _list.Columns.Add("Classification", LogicalToDeviceUnits(200));
-            _list.Columns.Add("Pattern", LogicalToDeviceUnits(300));
+            _list.Columns.Add("Classification", LogicalToDeviceUnits(160));
+            _list.Columns.Add("Pattern", LogicalToDeviceUnits(240));
+            _list.Columns.Add("Replace With", LogicalToDeviceUnits(170));
 
             BuildLayout();
             RefreshList();
@@ -92,6 +98,19 @@ namespace PhilterDesktop.PolicyEditing
             {
                 var item = new ListViewItem(id.Classification ?? string.Empty);
                 item.SubItems.Add(id.Pattern ?? string.Empty);
+
+                string replacement = string.Empty;
+                if (id.Strategies != null)
+                {
+                    var staticStrat = id.Strategies.FirstOrDefault(s =>
+                        string.Equals(s.Strategy, "STATIC_REPLACE", StringComparison.OrdinalIgnoreCase));
+                    if (staticStrat != null && !string.IsNullOrEmpty(staticStrat.StaticReplacement))
+                    {
+                        replacement = staticStrat.StaticReplacement;
+                    }
+                }
+                item.SubItems.Add(replacement);
+
                 _list.Items.Add(item);
             }
             _list.EndUpdate();
@@ -150,7 +169,17 @@ namespace PhilterDesktop.PolicyEditing
             CaseSensitive = source.CaseSensitive,
             GroupNumber = source.GroupNumber,
             Enabled = source.Enabled,
-            Strategies = source.Strategies
+            Strategies = source.Strategies?.Select(s => new IdentifierFilterStrategy
+            {
+                Strategy = s.Strategy,
+                StaticReplacement = s.StaticReplacement,
+                RedactionFormat = s.RedactionFormat,
+                MaskCharacter = s.MaskCharacter,
+                MaskLength = s.MaskLength,
+                Condition = s.Condition,
+                Salt = s.Salt,
+                ReplacementScope = s.ReplacementScope
+            }).ToList()
         };
     }
 
@@ -160,6 +189,7 @@ namespace PhilterDesktop.PolicyEditing
         private readonly Identifier _identifier;
         private readonly TextBox _classification = new();
         private readonly TextBox _pattern = new();
+        private readonly TextBox _replaceWith = new();
         private readonly CheckBox _caseSensitive = new() { Text = "Case sensitive", AutoSize = true };
         private readonly Button _ok = new() { Text = "OK", DialogResult = DialogResult.OK };
         private readonly Button _cancel = new() { Text = "Cancel", DialogResult = DialogResult.Cancel };
@@ -174,37 +204,73 @@ namespace PhilterDesktop.PolicyEditing
             MinimizeBox = false;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(420, 175);
+            ClientSize = new Size(420, 210);
             AcceptButton = _ok;
             CancelButton = _cancel;
 
             var classLabel = new Label { Text = "Classification:", AutoSize = true, Location = new Point(12, 18) };
             _classification.SetBounds(120, 15, 285, 23);
+
             var patternLabel = new Label { Text = "Pattern (regex):", AutoSize = true, Location = new Point(12, 50) };
             _pattern.SetBounds(120, 47, 285, 23);
-            _caseSensitive.Location = new Point(120, 80);
-            _ok.SetBounds(222, 126, 90, 34);
-            _cancel.SetBounds(318, 126, 90, 34);
 
-            Controls.AddRange(new Control[] { classLabel, _classification, patternLabel, _pattern, _caseSensitive, _ok, _cancel });
+            var replaceLabel = new Label { Text = "Replace with:", AutoSize = true, Location = new Point(12, 82) };
+            _replaceWith.SetBounds(120, 79, 285, 23);
+            _replaceWith.PlaceholderText = "(Optional — leave blank for default redaction)";
+
+            _caseSensitive.Location = new Point(120, 114);
+            _ok.SetBounds(222, 160, 90, 34);
+            _cancel.SetBounds(318, 160, 90, 34);
+
+            Controls.AddRange(new Control[]
+            {
+                classLabel, _classification,
+                patternLabel, _pattern,
+                replaceLabel, _replaceWith,
+                _caseSensitive, _ok, _cancel
+            });
 
             _classification.Text = identifier.Classification ?? string.Empty;
             _pattern.Text = identifier.Pattern ?? string.Empty;
             _caseSensitive.Checked = identifier.CaseSensitive;
 
-            _ok.Click += (_, _) =>
+            if (identifier.Strategies != null)
+            {
+                var existingStatic = identifier.Strategies.FirstOrDefault(s =>
+                    string.Equals(s.Strategy, "STATIC_REPLACE", StringComparison.OrdinalIgnoreCase));
+                if (existingStatic != null)
+                {
+                    _replaceWith.Text = existingStatic.StaticReplacement ?? string.Empty;
+                }
+            }
+
+                        _ok.Click += (_, _) =>
             {
                 if (!RegexSafety.IsValidPattern(_pattern.Text, out string? error))
                 {
                     MessageBox.Show(this,
                         "That pattern isn't a valid regular expression:" + Environment.NewLine + Environment.NewLine + error,
                         "Custom Identifier", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    DialogResult = DialogResult.None; // keep the dialog open so the pattern can be fixed
+                    DialogResult = DialogResult.None;
                     return;
                 }
+
                 _identifier.Classification = _classification.Text;
                 _identifier.Pattern = _pattern.Text;
                 _identifier.CaseSensitive = _caseSensitive.Checked;
+
+                if (!string.IsNullOrEmpty(_replaceWith.Text))
+                {
+                    var strategy = new IdentifierFilterStrategy();
+                    strategy.Strategy = "STATIC_REPLACE";
+                    strategy.StaticReplacement = _replaceWith.Text;
+                    strategy.ReplacementScope = "DOCUMENT";
+                    _identifier.Strategies = [strategy];
+                }
+                else
+                {
+                    _identifier.Strategies = null;
+                }
             };
 
             ModernTheme.Apply(this);
