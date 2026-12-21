@@ -216,7 +216,6 @@ namespace PhilterDesktop.PolicyEditing
 
             var replaceLabel = new Label { Text = "Replace with:", AutoSize = true, Location = new Point(12, 82) };
             _replaceWith.SetBounds(120, 79, 285, 23);
-            _replaceWith.PlaceholderText = "(Optional — leave blank for default redaction)";
 
             _caseSensitive.Location = new Point(120, 114);
             _ok.SetBounds(222, 160, 90, 34);
