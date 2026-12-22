@@ -28,6 +28,15 @@ jobs:
 
       - name: Trace YamlDotNet dependency
         run: dotnet nuget why PhilterDesktop.Tests/PhilterDesktop.Tests.csproj YamlDotNet
+      - name: Generate third-party licenses
+        shell: pwsh
+        run: ./scripts/generate-third-party-licenses.ps1
+
+      - name: Download generated license file
+        uses: actions/upload-artifact@v4
+        with:
+          name: Generated-License-File
+          path: THIRD-PARTY-LICENSES.txt
 
       # Fail the build if any dependency (direct or transitive) has a known security advisory.
       # `dotnet list package --vulnerable` only prints and always exits 0, so its output is parsed
