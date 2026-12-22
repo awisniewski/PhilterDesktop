@@ -214,7 +214,7 @@ UTF.Unknown 2.6.0
   Copyright: Julian Verdurmen, Rustam Sayfutdinov, Rudi Pettazzi, Shy Shalom
   Project:   https://github.com/CharsetDetector/UTF-unknown
 
-YamlDotNet 15.1.2
+YamlDotNet 18.1.2
   License:   MIT
   Copyright: Copyright (c) Antoine Aubry and contributors
   Project:   https://github.com/aaubry/YamlDotNet
