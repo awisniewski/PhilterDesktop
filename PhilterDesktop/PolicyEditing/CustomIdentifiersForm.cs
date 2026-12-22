@@ -49,6 +49,8 @@ namespace PhilterDesktop.PolicyEditing
         private readonly Button _edit = new() { Text = "Edit…", Size = ButtonSize, Enabled = false };
         private readonly Button _remove = new() { Text = "Remove", Size = ButtonSize, Enabled = false };
         private readonly Button _import = new() { Text = "Import TXT…", Size = new Size(96, 34) };
+        private readonly TextBox _replacementPrefix = new() { Text = "{{{", Width = 72 };
+        private readonly TextBox _replacementSuffix = new() { Text = "}}}", Width = 72 };
         private readonly Button _ok = new() { Text = "OK", DialogResult = DialogResult.OK, Size = ButtonSize };
         private readonly Button _cancel = new() { Text = "Cancel", DialogResult = DialogResult.Cancel, Size = ButtonSize };
 
@@ -91,12 +93,27 @@ namespace PhilterDesktop.PolicyEditing
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 58, Padding = new Padding(8) };
             bottom.Controls.AddRange(new Control[] { _cancel, _ok });
 
+            var wrapperPanel = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 42,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                Padding = new Padding(10, 8, 8, 4)
+            };
+            wrapperPanel.Controls.Add(new Label { Text = "Import wrapper:", AutoSize = true, Margin = new Padding(0, 5, 8, 0) });
+            wrapperPanel.Controls.Add(new Label { Text = "Prefix", AutoSize = true, Margin = new Padding(0, 5, 4, 0) });
+            wrapperPanel.Controls.Add(_replacementPrefix);
+            wrapperPanel.Controls.Add(new Label { Text = "Suffix", AutoSize = true, Margin = new Padding(12, 5, 4, 0) });
+            wrapperPanel.Controls.Add(_replacementSuffix);
+
             var listPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
             listPanel.Controls.Add(_list);
 
             Controls.Add(listPanel);
             Controls.Add(buttons);
             Controls.Add(bottom);
+            Controls.Add(wrapperPanel);
         }
 
         private void RefreshList()
@@ -211,7 +228,8 @@ namespace PhilterDesktop.PolicyEditing
             {
                 string replacementName = lines[i];
                 string pattern = lines[i + 1];
-                string replacement = AddReplacementBraces(replacementName);
+                string replacement = ApplyImportWrapper(
+                    replacementName, _replacementPrefix.Text, _replacementSuffix.Text);
 
                 if (!RegexSafety.IsValidPattern(pattern, out _))
                 {
@@ -277,16 +295,21 @@ namespace PhilterDesktop.PolicyEditing
             MessageBox.Show(this, summary, "Import Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        private static string AddReplacementBraces(string replacement)
+        private static string ApplyImportWrapper(string replacement, string prefix, string suffix)
         {
             string value = replacement.Trim();
-            if (value.StartsWith("{{{", StringComparison.Ordinal) &&
-                value.EndsWith("}}}", StringComparison.Ordinal))
+            prefix ??= string.Empty;
+            suffix ??= string.Empty;
+
+            // Avoid wrapping a value that already has the selected wrapper.
+            if ((prefix.Length > 0 || suffix.Length > 0) &&
+                value.StartsWith(prefix, StringComparison.Ordinal) &&
+                value.EndsWith(suffix, StringComparison.Ordinal))
             {
                 return value;
             }
 
-            return "{{{" + value + "}}}";
+            return prefix + value + suffix;
         }
 
         private static Identifier Clone(Identifier source) => new()
