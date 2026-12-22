@@ -1,9 +1,15 @@
 /*
  * Copyright 2026 Philterd, LLC
+
+ * Modified 12/21/2026: Added TXT import support for Custom Identifiers.
+ *   - Imports replacement/pattern pairs from a blank-line-separated TXT file.
+ *   - Automatically applies STATIC_REPLACE with {{{replacement}}}.
+ *   - Skips duplicate patterns and leaves existing identifiers unchanged.
  *
- * Modified 2026: Added "Replace with" (STATIC_REPLACE) UI support for Custom Identifiers.
+ * Modified 12/21/2026: Added "Replace with" (STATIC_REPLACE) UI support for Custom Identifiers.
  *   - CustomIdentifiersForm: Added "Replace With" ListView column and deep-cloned Identifier.Strategies.
  *   - CustomIdentifierForm: Added _replaceWith TextBox to read/write IdentifierFilterStrategy (Strategy = "STATIC_REPLACE").
+ *   - Custome
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,6 +24,7 @@
  * limitations under the License.
  */
 
+using System.IO;
 using Phileas.Policy.Filters;
 using Phileas.Policy.Filters.Strategies;
 
@@ -41,6 +48,7 @@ namespace PhilterDesktop.PolicyEditing
         private readonly Button _add = new() { Text = "Add…", Size = ButtonSize };
         private readonly Button _edit = new() { Text = "Edit…", Size = ButtonSize, Enabled = false };
         private readonly Button _remove = new() { Text = "Remove", Size = ButtonSize, Enabled = false };
+        private readonly Button _import = new() { Text = "Import TXT…", Size = new Size(96, 34) };
         private readonly Button _ok = new() { Text = "OK", DialogResult = DialogResult.OK, Size = ButtonSize };
         private readonly Button _cancel = new() { Text = "Cancel", DialogResult = DialogResult.Cancel, Size = ButtonSize };
 
@@ -69,6 +77,7 @@ namespace PhilterDesktop.PolicyEditing
             _add.Click += OnAdd;
             _edit.Click += OnEdit;
             _remove.Click += OnRemove;
+            _import.Click += OnImport;
 
             ModernTheme.Apply(this);
             ModernTheme.MakePrimary(_ok);
@@ -76,8 +85,8 @@ namespace PhilterDesktop.PolicyEditing
 
         private void BuildLayout()
         {
-            var buttons = new FlowLayoutPanel { Dock = DockStyle.Right, FlowDirection = FlowDirection.TopDown, Width = 112, Padding = new Padding(8) };
-            buttons.Controls.AddRange(new Control[] { _add, _edit, _remove });
+            var buttons = new FlowLayoutPanel { Dock = DockStyle.Right, FlowDirection = FlowDirection.TopDown, Width = 124, Padding = new Padding(8) };
+            buttons.Controls.AddRange(new Control[] { _add, _edit, _remove, _import });
 
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 58, Padding = new Padding(8) };
             bottom.Controls.AddRange(new Control[] { _cancel, _ok });
@@ -162,6 +171,124 @@ namespace PhilterDesktop.PolicyEditing
             }
         }
 
+        private void OnImport(object? sender, EventArgs e)
+        {
+            using var dialog = new OpenFileDialog
+            {
+                Title = "Import Custom Identifiers",
+                Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*",
+                CheckFileExists = true,
+                Multiselect = false
+            };
+
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            List<string> lines;
+            try
+            {
+                lines = File.ReadAllLines(dialog.FileName)
+                    .Select(line => line.Trim())
+                    .Where(line => !string.IsNullOrWhiteSpace(line))
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Could not read the selected file:" + Environment.NewLine + Environment.NewLine + ex.Message,
+                    "Import Custom Identifiers", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            int added = 0;
+            int duplicates = 0;
+            int conflicts = 0;
+            int invalid = 0;
+
+            // The file format is pairs of nonblank lines: replacement name, then regex/pattern.
+            for (int i = 0; i + 1 < lines.Count; i += 2)
+            {
+                string replacementName = lines[i];
+                string pattern = lines[i + 1];
+                string replacement = AddReplacementBraces(replacementName);
+
+                if (!RegexSafety.IsValidPattern(pattern, out _))
+                {
+                    invalid++;
+                    continue;
+                }
+
+                // Treat an existing pattern as a duplicate or conflict. Do not silently
+                // create two enabled identifiers for the same pattern with different outputs.
+                Identifier? existing = _items.FirstOrDefault(id =>
+                    string.Equals(id.Pattern, pattern, StringComparison.Ordinal));
+
+                if (existing != null)
+                {
+                    string? existingReplacement = existing.Strategies?.FirstOrDefault(strategy =>
+                        string.Equals(strategy.Strategy, "STATIC_REPLACE", StringComparison.OrdinalIgnoreCase))?.StaticReplacement;
+
+                    if (string.Equals(existingReplacement, replacement, StringComparison.Ordinal))
+                    {
+                        duplicates++;
+                    }
+                    else
+                    {
+                        conflicts++;
+                    }
+                    continue;
+                }
+
+                var identifier = new Identifier
+                {
+                    Classification = replacementName,
+                    Pattern = pattern,
+                    CaseSensitive = false,
+                    Enabled = true,
+                    Strategies =
+                    [
+                        new IdentifierFilterStrategy
+                        {
+                            Strategy = "STATIC_REPLACE",
+                            StaticReplacement = replacement,
+                            ReplacementScope = "DOCUMENT"
+                        }
+                    ]
+                };
+
+                _items.Add(identifier);
+                added++;
+            }
+
+            bool incompletePair = lines.Count % 2 != 0;
+            RefreshList();
+
+            string summary = $"Added: {added}{Environment.NewLine}" +
+                             $"Already present: {duplicates}{Environment.NewLine}" +
+                             $"Conflicting pattern (skipped): {conflicts}{Environment.NewLine}" +
+                             $"Invalid regex (skipped): {invalid}";
+
+            if (incompletePair)
+            {
+                summary += Environment.NewLine + "Warning: The file ended with an unmatched line, which was ignored.";
+            }
+
+            MessageBox.Show(this, summary, "Import Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private static string AddReplacementBraces(string replacement)
+        {
+            string value = replacement.Trim();
+            if (value.StartsWith("{{{", StringComparison.Ordinal) &&
+                value.EndsWith("}}}", StringComparison.Ordinal))
+            {
+                return value;
+            }
+
+            return "{{{" + value + "}}}";
+        }
+
         private static Identifier Clone(Identifier source) => new()
         {
             Classification = source.Classification,
@@ -243,7 +370,7 @@ namespace PhilterDesktop.PolicyEditing
                 }
             }
 
-                        _ok.Click += (_, _) =>
+            _ok.Click += (_, _) =>
             {
                 if (!RegexSafety.IsValidPattern(_pattern.Text, out string? error))
                 {
