@@ -26,6 +26,9 @@ jobs:
       - name: Restore
         run: dotnet restore PhilterDesktop.Tests/PhilterDesktop.Tests.csproj
 
+      - name: Trace YamlDotNet dependency
+        run: dotnet nuget why PhilterDesktop.Tests/PhilterDesktop.Tests.csproj YamlDotNet
+
       # Fail the build if any dependency (direct or transitive) has a known security advisory.
       # `dotnet list package --vulnerable` only prints and always exits 0, so its output is parsed
       # here to turn it into a gate. Auditing the test project covers the app project (and its
