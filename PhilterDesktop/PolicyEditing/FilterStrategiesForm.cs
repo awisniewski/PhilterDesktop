@@ -44,6 +44,8 @@ namespace PhilterDesktop.PolicyEditing
         private readonly Button _new = new() { Text = "New…", Size = ButtonSize };
         private readonly Button _edit = new() { Text = "Edit…", Size = ButtonSize, Enabled = false };
         private readonly Button _remove = new() { Text = "Remove", Size = ButtonSize, Enabled = false };
+        private readonly Button _moveUp = new() { Text = "Move Up", Size = ButtonSize, Enabled = false };
+        private readonly Button _moveDown = new() { Text = "Move Down", Size = ButtonSize, Enabled = false };
         private readonly Button _ok = new() { Text = "OK", DialogResult = DialogResult.OK, Size = ButtonSize };
         private readonly Button _cancel = new() { Text = "Cancel", DialogResult = DialogResult.Cancel, Size = ButtonSize };
 
@@ -75,6 +77,8 @@ namespace PhilterDesktop.PolicyEditing
             _new.Click += OnNew;
             _edit.Click += OnEdit;
             _remove.Click += OnRemove;
+            _moveUp.Click += (_, _) => MoveSelected(-1);
+            _moveDown.Click += (_, _) => MoveSelected(1);
             // Copy the option checkboxes back into the toggles when the user accepts. The button's
             // DialogResult closes the form after this handler runs, so the caller sees the new values.
             _ok.Click += (_, _) => ApplyOptions();
@@ -149,7 +153,9 @@ namespace PhilterDesktop.PolicyEditing
         private void BuildLayout()
         {
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Right, FlowDirection = FlowDirection.TopDown, Width = 112, Padding = new Padding(8) };
-            buttons.Controls.AddRange(new Control[] { _new, _edit, _remove });
+            buttons.Controls.AddRange(_enableReordering
+                ? new Control[] { _new, _edit, _remove, _moveUp, _moveDown }
+                : new Control[] { _new, _edit, _remove });
 
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 58, Padding = new Padding(8) };
             bottom.Controls.AddRange(new Control[] { _cancel, _ok });
@@ -267,8 +273,25 @@ namespace PhilterDesktop.PolicyEditing
 
         private void UpdateButtons()
         {
-            _edit.Enabled = _list.SelectedIndex >= 0;
-            _remove.Enabled = _list.SelectedIndex >= 0;
+            int selected = _list.SelectedIndex;
+            _edit.Enabled = selected >= 0;
+            _remove.Enabled = selected >= 0;
+            _moveUp.Enabled = _enableReordering && selected > 0;
+            _moveDown.Enabled = _enableReordering && selected >= 0 && selected < _items.Count - 1;
+        }
+
+        private void MoveSelected(int offset)
+        {
+            int selected = _list.SelectedIndex;
+            int target = selected + offset;
+            if (!_enableReordering || selected < 0 || target < 0 || target >= _items.Count)
+            {
+                return;
+            }
+
+            (_items[selected], _items[target]) = (_items[target], _items[selected]);
+            RefreshList();
+            _list.SelectedIndex = target;
         }
 
         private void OnNew(object? sender, EventArgs e)

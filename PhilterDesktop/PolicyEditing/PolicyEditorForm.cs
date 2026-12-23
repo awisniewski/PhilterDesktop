@@ -304,7 +304,19 @@ namespace PhilterDesktop.PolicyEditing
                 {
                     // On-device AI name detection lives on the dedicated PhEye tab (see BuildPhEyeModelsTab).
                     // The Personal group is short; stack Custom Identifiers beneath it to fill the column.
-                    AddCustomIdentifiersRow(NewGroup("Custom"));
+                    FlowLayoutPanel customTab = NewGroup("Custom");
+                    AddCustomIdentifiersRow(customTab);
+                    customTab.Controls.Add(new Label
+                    {
+                        AutoSize = false,
+                        Width = 620,
+                        Height = 66,
+                        TextAlign = ContentAlignment.MiddleLeft,
+                        Padding = new Padding(10),
+                        Margin = new Padding(0, 14, 0, 0),
+                        BorderStyle = BorderStyle.FixedSingle,
+                        Text = "Processing Order: Custom Identifier rules are processed after the built-in filter rules. If a built-in rule matches the same text, its replacement may take precedence."
+                    });
                 }
             }
 

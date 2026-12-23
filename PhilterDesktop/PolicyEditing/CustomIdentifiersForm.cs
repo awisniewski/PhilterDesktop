@@ -41,15 +41,17 @@ namespace PhilterDesktop.PolicyEditing
             Dock = DockStyle.Fill,
             View = View.Details,
             FullRowSelect = true,
-            HideSelection = false
+            HideSelection = false,
+            MultiSelect = false
         };
         private static readonly Size ButtonSize = new(90, 34);
 
         private readonly Button _add = new() { Text = "Add…", Size = ButtonSize };
         private readonly Button _edit = new() { Text = "Edit…", Size = ButtonSize, Enabled = false };
         private readonly Button _remove = new() { Text = "Remove", Size = ButtonSize, Enabled = false };
-        private readonly Button _import = new() { Text = "Import TXT…", Size = new Size(96, 34) };
-        private readonly Button _export = new() { Text = "Export TXT…", Size = new Size(96, 34) };
+        private readonly Button _moveUp = new() { Text = "Move Up", Size = ButtonSize, Enabled = false };
+        private readonly Button _moveDown = new() { Text = "Move Down", Size = ButtonSize, Enabled = false };
+        private readonly Button _importExport = new() { Text = "Import / Export Rules…", Size = new Size(112, 48) };
         private readonly TextBox _replacementPrefix = new() { Text = "{{{", Width = 72 };
         private readonly TextBox _replacementSuffix = new() { Text = "}}}", Width = 72 };
         private readonly Button _ok = new() { Text = "OK", DialogResult = DialogResult.OK, Size = ButtonSize };
@@ -80,8 +82,9 @@ namespace PhilterDesktop.PolicyEditing
             _add.Click += OnAdd;
             _edit.Click += OnEdit;
             _remove.Click += OnRemove;
-            _import.Click += OnImport;
-            _export.Click += OnExport;
+            _moveUp.Click += (_, _) => MoveSelected(-1);
+            _moveDown.Click += (_, _) => MoveSelected(1);
+            _importExport.Click += OnImportExportRules;
 
             ModernTheme.Apply(this);
             ModernTheme.MakePrimary(_ok);
@@ -93,10 +96,10 @@ namespace PhilterDesktop.PolicyEditing
             {
                 Dock = DockStyle.Right,
                 FlowDirection = FlowDirection.TopDown,
-                Width = 124,
+                Width = 144,
                 Padding = new Padding(8)
             };
-            buttons.Controls.AddRange(new Control[] { _add, _edit, _remove, _import, _export });
+            buttons.Controls.AddRange(new Control[] { _add, _edit, _remove, _moveUp, _moveDown, _importExport });
         
             var bottom = new FlowLayoutPanel
             {
@@ -128,38 +131,9 @@ namespace PhilterDesktop.PolicyEditing
                 Padding = new Padding(8)
             };
         
-            var formatExample = new TextBox
-            {
-                Dock = DockStyle.Top,
-                Height = 105,
-                Multiline = true,
-                ReadOnly = true,
-                TabStop = false,
-                BorderStyle = BorderStyle.FixedSingle,
-                Font = new Font("Consolas", 9),
-                Text =
-                    "TXT format (blank line between entries):" + Environment.NewLine +
-                    "MainPC_IP" + Environment.NewLine +
-                    "192.168.1.1" + Environment.NewLine +
-                    Environment.NewLine +
-                    "Printer" + Environment.NewLine +
-                    "192.168.1.50"
-            };
-        
-            var processingNote = new Label
-            {
-                Dock = DockStyle.Bottom,
-                Height = 38,
-                AutoSize = false,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Text = "Processing Order: Custom Identifier rules are processed after the built-in filter rules. If a built-in rule matches the same text, its replacement may take precedence."
-            };
-        
             _list.Dock = DockStyle.Fill;
         
             listPanel.Controls.Add(_list);
-            listPanel.Controls.Add(formatExample);
-            listPanel.Controls.Add(processingNote);
         
             Controls.Add(listPanel);
             Controls.Add(buttons);
@@ -169,6 +143,7 @@ namespace PhilterDesktop.PolicyEditing
 
         private void RefreshList()
         {
+            int selected = _list.SelectedIndices.Count > 0 ? _list.SelectedIndices[0] : -1;
             _list.BeginUpdate();
             _list.Items.Clear();
             foreach (Identifier id in _items)
@@ -191,13 +166,85 @@ namespace PhilterDesktop.PolicyEditing
                 _list.Items.Add(item);
             }
             _list.EndUpdate();
+            if (selected >= 0 && selected < _list.Items.Count)
+            {
+                _list.Items[selected].Selected = true;
+                _list.Items[selected].Focused = true;
+            }
             UpdateButtons();
         }
 
         private void UpdateButtons()
         {
-            _edit.Enabled = _list.SelectedItems.Count > 0;
-            _remove.Enabled = _list.SelectedItems.Count > 0;
+            int selected = _list.SelectedIndices.Count > 0 ? _list.SelectedIndices[0] : -1;
+            _edit.Enabled = selected >= 0;
+            _remove.Enabled = selected >= 0;
+            _moveUp.Enabled = selected > 0;
+            _moveDown.Enabled = selected >= 0 && selected < _items.Count - 1;
+        }
+
+        private void MoveSelected(int offset)
+        {
+            if (_list.SelectedIndices.Count == 0) return;
+            int selected = _list.SelectedIndices[0];
+            int target = selected + offset;
+            if (target < 0 || target >= _items.Count) return;
+
+            (_items[selected], _items[target]) = (_items[target], _items[selected]);
+            RefreshList();
+            _list.Items[target].Selected = true;
+            _list.Items[target].Focused = true;
+            _list.EnsureVisible(target);
+        }
+
+        private void OnImportExportRules(object? sender, EventArgs e)
+        {
+            using var dialog = new Form
+            {
+                Text = "Import / Export Rules",
+                StartPosition = FormStartPosition.CenterParent,
+                ClientSize = new Size(520, 270),
+                MinimumSize = new Size(480, 250),
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false,
+                MinimizeBox = false
+            };
+
+            var info = new Label
+            {
+                Dock = DockStyle.Top,
+                Height = 62,
+                Padding = new Padding(12),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Text = "Custom Identifier File Format\r\nEach entry has two nonblank lines: a classification name followed by one pattern. Separate entries with a blank line."
+            };
+            var example = new TextBox
+            {
+                Dock = DockStyle.Fill,
+                Multiline = true,
+                ReadOnly = true,
+                TabStop = false,
+                Font = new Font("Consolas", 9),
+                Text = "Example:" + Environment.NewLine + "MainPC_IP" + Environment.NewLine + "192.168.1.1" + Environment.NewLine + Environment.NewLine + "Printer" + Environment.NewLine + "192.168.1.50"
+            };
+            var import = new Button { Text = "Import TXT…", Size = new Size(112, 36) };
+            var export = new Button { Text = "Export TXT…", Size = new Size(112, 36) };
+            var close = new Button { Text = "Close", DialogResult = DialogResult.OK, Size = new Size(90, 34) };
+            import.Click += (_, _) => OnImport(this, EventArgs.Empty);
+            export.Click += (_, _) => OnExport(this, EventArgs.Empty);
+            var actions = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 132, FlowDirection = FlowDirection.TopDown, Padding = new Padding(8) };
+            actions.Controls.AddRange(new Control[] { import, export });
+            var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 52, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(8) };
+            bottom.Controls.Add(close);
+            var content = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10) };
+            content.Controls.Add(example);
+            dialog.Controls.Add(content);
+            dialog.Controls.Add(actions);
+            dialog.Controls.Add(info);
+            dialog.Controls.Add(bottom);
+            ModernTheme.Apply(dialog);
+            dialog.AcceptButton = close;
+            dialog.ShowDialog(this);
         }
 
         private void OnAdd(object? sender, EventArgs e)
@@ -346,7 +393,7 @@ namespace PhilterDesktop.PolicyEditing
             MessageBox.Show(this, summary, "Import Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         
-                private void OnExport(object? sender, EventArgs e)
+        private void OnExport(object? sender, EventArgs e)
         {
             using var dialog = new SaveFileDialog
             {
