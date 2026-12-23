@@ -49,6 +49,7 @@ namespace PhilterDesktop.PolicyEditing
         private readonly Button _edit = new() { Text = "Edit…", Size = ButtonSize, Enabled = false };
         private readonly Button _remove = new() { Text = "Remove", Size = ButtonSize, Enabled = false };
         private readonly Button _import = new() { Text = "Import TXT…", Size = new Size(96, 34) };
+        private readonly Button _export = new() { Text = "Export TXT…", Size = new Size(96, 34) };
         private readonly TextBox _replacementPrefix = new() { Text = "{{{", Width = 72 };
         private readonly TextBox _replacementSuffix = new() { Text = "}}}", Width = 72 };
         private readonly Button _ok = new() { Text = "OK", DialogResult = DialogResult.OK, Size = ButtonSize };
@@ -62,8 +63,8 @@ namespace PhilterDesktop.PolicyEditing
 
             Text = "Custom Identifiers";
             StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(620, 340);
-            MinimumSize = new Size(460, 300);
+            ClientSize = new Size(680, 500);
+            MinimumSize = new Size(560, 440);
             AcceptButton = _ok;
             CancelButton = _cancel;
 
@@ -80,6 +81,7 @@ namespace PhilterDesktop.PolicyEditing
             _edit.Click += OnEdit;
             _remove.Click += OnRemove;
             _import.Click += OnImport;
+            _export.Click += OnExport;
 
             ModernTheme.Apply(this);
             ModernTheme.MakePrimary(_ok);
@@ -87,12 +89,24 @@ namespace PhilterDesktop.PolicyEditing
 
         private void BuildLayout()
         {
-            var buttons = new FlowLayoutPanel { Dock = DockStyle.Right, FlowDirection = FlowDirection.TopDown, Width = 124, Padding = new Padding(8) };
-            buttons.Controls.AddRange(new Control[] { _add, _edit, _remove, _import });
-
-            var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 58, Padding = new Padding(8) };
+            var buttons = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Right,
+                FlowDirection = FlowDirection.TopDown,
+                Width = 124,
+                Padding = new Padding(8)
+            };
+            buttons.Controls.AddRange(new Control[] { _add, _edit, _remove, _import, _export });
+        
+            var bottom = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Bottom,
+                FlowDirection = FlowDirection.RightToLeft,
+                Height = 58,
+                Padding = new Padding(8)
+            };
             bottom.Controls.AddRange(new Control[] { _cancel, _ok });
-
+        
             var wrapperPanel = new FlowLayoutPanel
             {
                 Dock = DockStyle.Top,
@@ -101,15 +115,52 @@ namespace PhilterDesktop.PolicyEditing
                 WrapContents = false,
                 Padding = new Padding(10, 8, 8, 4)
             };
-            wrapperPanel.Controls.Add(new Label { Text = "Import wrapper:", AutoSize = true, Margin = new Padding(0, 5, 8, 0) });
+        
+            wrapperPanel.Controls.Add(new Label { Text = "Import wrapper (new entries only):", AutoSize = true, Margin = new Padding(0, 5, 8, 0) });
             wrapperPanel.Controls.Add(new Label { Text = "Prefix", AutoSize = true, Margin = new Padding(0, 5, 4, 0) });
             wrapperPanel.Controls.Add(_replacementPrefix);
             wrapperPanel.Controls.Add(new Label { Text = "Suffix", AutoSize = true, Margin = new Padding(12, 5, 4, 0) });
             wrapperPanel.Controls.Add(_replacementSuffix);
-
-            var listPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
+        
+            var listPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(8)
+            };
+        
+            var formatExample = new TextBox
+            {
+                Dock = DockStyle.Top,
+                Height = 105,
+                Multiline = true,
+                ReadOnly = true,
+                TabStop = false,
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = new Font("Consolas", 9),
+                Text =
+                    "TXT format (blank line between entries):" + Environment.NewLine +
+                    "MainPC_IP" + Environment.NewLine +
+                    "192.168.1.1" + Environment.NewLine +
+                    Environment.NewLine +
+                    "Printer" + Environment.NewLine +
+                    "192.168.1.50"
+            };
+        
+            var processingNote = new Label
+            {
+                Dock = DockStyle.Bottom,
+                Height = 38,
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Text = "Processing Order: Custom Identifier rules are processed after the built-in filter rules. If a built-in rule matches the same text, its replacement may take precedence."
+            };
+        
+            _list.Dock = DockStyle.Fill;
+        
             listPanel.Controls.Add(_list);
-
+            listPanel.Controls.Add(formatExample);
+            listPanel.Controls.Add(processingNote);
+        
             Controls.Add(listPanel);
             Controls.Add(buttons);
             Controls.Add(bottom);
@@ -294,7 +345,57 @@ namespace PhilterDesktop.PolicyEditing
 
             MessageBox.Show(this, summary, "Import Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
+        
+                private void OnExport(object? sender, EventArgs e)
+        {
+            using var dialog = new SaveFileDialog
+            {
+                Title = "Export Custom Identifiers",
+                Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*",
+                DefaultExt = "txt",
+                AddExtension = true,
+                FileName = "CustomIdentifiers.txt",
+                OverwritePrompt = true
+            };
+        
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+        
+            try
+            {
+                var output = new List<string>();
+        
+                foreach (Identifier id in _items)
+                {
+                    output.Add(id.Classification ?? string.Empty);
+                    output.Add(id.Pattern ?? string.Empty);
+                    output.Add(string.Empty);
+                }
+        
+                File.WriteAllLines(dialog.FileName, output);
+        
+                MessageBox.Show(this,
+                    $"Exported {_items.Count} custom identifier(s).",
+                    "Export Complete",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this,
+                    "Could not export the selected file:" + Environment.NewLine +
+                    Environment.NewLine + ex.Message,
+                    "Export Custom Identifiers",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
 
+
+        
+        
         private static string ApplyImportWrapper(string replacement, string prefix, string suffix)
         {
             string value = replacement.Trim();
