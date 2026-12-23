@@ -24,6 +24,13 @@ namespace PhilterDesktop
     /// </summary>
     public partial class AboutForm : Form
     {
+        private readonly Label lblEdition = new()
+        {
+            Name = "lblEdition",
+            Text = "Wiz Personal Edition",
+            AutoSize = true
+        };
+
         public AboutForm() : this(null)
         {
         }
@@ -35,6 +42,8 @@ namespace PhilterDesktop
             lblLicense.Text = LicenseText(license);
             ArrangeLayout();
             ModernTheme.Apply(this);
+            lblEdition.Font = new Font(lblVersion.Font.FontFamily, Math.Max(7f, lblVersion.Font.Size - 1f), FontStyle.Italic);
+            lblEdition.ForeColor = SystemColors.GrayText;
             ModernTheme.MakePrimary(btnOK);
             LoadVersionInfo();
         }
@@ -86,6 +95,7 @@ namespace PhilterDesktop
             {
                 (lblTitle, 0),
                 (lblVersion, LogicalToDeviceUnits(2)),
+                (lblEdition, 0),
                 (lblDescription, gap),
                 (lblLicense, gap),
                 (Row(linkLicense, linkLabelWebsite), gap),
