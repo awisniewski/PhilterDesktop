@@ -51,7 +51,8 @@ namespace PhilterDesktop.PolicyEditing
         private readonly Button _remove = new() { Text = "Remove", Size = ButtonSize, Enabled = false };
         private readonly Button _moveUp = new() { Text = "Move Up", Size = ButtonSize, Enabled = false };
         private readonly Button _moveDown = new() { Text = "Move Down", Size = ButtonSize, Enabled = false };
-        private readonly Button _importExport = new() { Text = "Import / Export Rules…", Size = new Size(112, 48) };
+        // Keep this wide enough for the full label at 100% and high-DPI scaling.
+        private readonly Button _importExport = new() { Text = "Import / Export Rules…", Size = new Size(160, 48) };
         private readonly TextBox _replacementPrefix = new() { Text = "{{{", Width = 72 };
         private readonly TextBox _replacementSuffix = new() { Text = "}}}", Width = 72 };
         private readonly Button _ok = new() { Text = "OK", DialogResult = DialogResult.OK, Size = ButtonSize };
@@ -96,7 +97,7 @@ namespace PhilterDesktop.PolicyEditing
             {
                 Dock = DockStyle.Right,
                 FlowDirection = FlowDirection.TopDown,
-                Width = 144,
+                Width = 184,
                 Padding = new Padding(8)
             };
             buttons.Controls.AddRange(new Control[] { _add, _edit, _remove, _moveUp, _moveDown, _importExport });
