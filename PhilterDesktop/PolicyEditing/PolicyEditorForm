@@ -27,6 +27,7 @@ namespace PhilterDesktop.PolicyEditing
     internal sealed class FilterStrategiesForm : Form
     {
         private readonly string _display;
+        private readonly bool _enableReordering;
         private readonly Type _strategyType;
         private readonly List<AbstractFilterStrategy> _items;
         private readonly IReadOnlyList<FilterOptionToggle> _options;
@@ -47,9 +48,12 @@ namespace PhilterDesktop.PolicyEditing
         private readonly Button _cancel = new() { Text = "Cancel", DialogResult = DialogResult.Cancel, Size = ButtonSize };
 
         public FilterStrategiesForm(string filterTypeDisplay, IEnumerable existing, Type strategyType,
-            IReadOnlyList<FilterOptionToggle>? options = null, PhileasPolicy? policy = null)
+        IReadOnlyList<FilterOptionToggle>? options = null, PhileasPolicy? policy = null,
+        bool enableReordering = false)
+            
         {
             _display = filterTypeDisplay;
+            _enableReordering = enableReordering;
             _policy = policy;
             _strategyType = strategyType;
             _items = existing.Cast<AbstractFilterStrategy>().ToList();
