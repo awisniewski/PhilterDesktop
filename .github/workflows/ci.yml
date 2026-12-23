@@ -26,6 +26,9 @@ jobs:
       - name: Restore
         run: dotnet restore PhilterDesktop.Tests/PhilterDesktop.Tests.csproj
 
+      - name: Diagnose embedded resources
+        run: dotnet msbuild PhilterDesktop/PhilterDesktop.csproj -getItem:EmbeddedResource
+
       - name: Trace YamlDotNet dependency
         run: dotnet nuget why PhilterDesktop.Tests/PhilterDesktop.Tests.csproj YamlDotNet
       - name: Generate third-party licenses
