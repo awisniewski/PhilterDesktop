@@ -111,21 +111,6 @@ namespace PhilterDesktop.PolicyEditing
             };
             bottom.Controls.AddRange(new Control[] { _cancel, _ok });
         
-            var wrapperPanel = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                Height = 42,
-                FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = false,
-                Padding = new Padding(10, 8, 8, 4)
-            };
-        
-            wrapperPanel.Controls.Add(new Label { Text = "Import wrapper (new entries only):", AutoSize = true, Margin = new Padding(0, 5, 8, 0) });
-            wrapperPanel.Controls.Add(new Label { Text = "Prefix", AutoSize = true, Margin = new Padding(0, 5, 4, 0) });
-            wrapperPanel.Controls.Add(_replacementPrefix);
-            wrapperPanel.Controls.Add(new Label { Text = "Suffix", AutoSize = true, Margin = new Padding(12, 5, 4, 0) });
-            wrapperPanel.Controls.Add(_replacementSuffix);
-        
             var listPanel = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -139,7 +124,6 @@ namespace PhilterDesktop.PolicyEditing
             Controls.Add(listPanel);
             Controls.Add(buttons);
             Controls.Add(bottom);
-            Controls.Add(wrapperPanel);
         }
 
         private void RefreshList()
@@ -204,17 +188,29 @@ namespace PhilterDesktop.PolicyEditing
             {
                 Text = "Import / Export Rules",
                 StartPosition = FormStartPosition.CenterParent,
-                ClientSize = new Size(520, 270),
-                MinimumSize = new Size(480, 250),
+                ClientSize = new Size(520, 320),
+                MinimumSize = new Size(500, 300),
                 FormBorderStyle = FormBorderStyle.FixedDialog,
                 MaximizeBox = false,
                 MinimizeBox = false
             };
 
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 4,
+                Padding = Padding.Empty
+            };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+
             var info = new Label
             {
-                Dock = DockStyle.Top,
-                Height = 62,
+                Dock = DockStyle.Fill,
                 Padding = new Padding(12),
                 TextAlign = ContentAlignment.MiddleLeft,
                 Text = "Custom Identifier File Format\r\nEach entry has two nonblank lines: a classification name followed by one pattern. Separate entries with a blank line."
@@ -233,16 +229,47 @@ namespace PhilterDesktop.PolicyEditing
             var close = new Button { Text = "Close", DialogResult = DialogResult.OK, Size = new Size(90, 34) };
             import.Click += (_, _) => OnImport(this, EventArgs.Empty);
             export.Click += (_, _) => OnExport(this, EventArgs.Empty);
-            var actions = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 132, FlowDirection = FlowDirection.TopDown, Padding = new Padding(8) };
+
+            var actions = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Right,
+                Width = 132,
+                FlowDirection = FlowDirection.TopDown,
+                Padding = new Padding(8)
+            };
             actions.Controls.AddRange(new Control[] { import, export });
-            var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 52, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(8) };
-            bottom.Controls.Add(close);
+
             var content = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10) };
             content.Controls.Add(example);
-            dialog.Controls.Add(content);
-            dialog.Controls.Add(actions);
-            dialog.Controls.Add(info);
-            dialog.Controls.Add(bottom);
+            content.Controls.Add(actions);
+
+            var wrapperPanel = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                Padding = new Padding(10, 8, 8, 4)
+            };
+            wrapperPanel.Controls.Add(new Label { Text = "Import wrapper (new entries only):", AutoSize = true, Margin = new Padding(0, 5, 8, 0) });
+            wrapperPanel.Controls.Add(new Label { Text = "Prefix", AutoSize = true, Margin = new Padding(0, 5, 4, 0) });
+            wrapperPanel.Controls.Add(_replacementPrefix);
+            wrapperPanel.Controls.Add(new Label { Text = "Suffix", AutoSize = true, Margin = new Padding(12, 5, 4, 0) });
+            wrapperPanel.Controls.Add(_replacementSuffix);
+
+            var bottom = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.RightToLeft,
+                Padding = new Padding(8)
+            };
+            bottom.Controls.Add(close);
+
+            layout.Controls.Add(info, 0, 0);
+            layout.Controls.Add(content, 0, 1);
+            layout.Controls.Add(wrapperPanel, 0, 2);
+            layout.Controls.Add(bottom, 0, 3);
+            dialog.Controls.Add(layout);
+
             ModernTheme.Apply(dialog);
             dialog.AcceptButton = close;
             dialog.ShowDialog(this);
