@@ -21,7 +21,7 @@ Microsoft Word (`.docx`), Excel (`.xlsx`), CSV, plain text (`.txt`), rich text (
 scan can be redacted too. Detection and redaction run on your own computer, and the app works with
 no internet connection.
 
-![build-and-test](https://github.com/philterd/PhilterDesktop/actions/workflows/ci.yml/badge.svg)
+![build-and-test](https://github.com/awisniewski/PhilterDesktop/actions/workflows/ci.yml/badge.svg)
 
 ![Philter Desktop main window](images/main-form.png)
 
