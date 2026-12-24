@@ -311,6 +311,20 @@ namespace PhilterDesktop.PolicyEditing
                     placed.Add(prop.Name);
                 }
 
+                if (category == "Technical")
+                {
+                    // Keep the policy backup reminder on the main Technical tab,
+                    // outside the IP Address strategies dialog.
+                    inner.Controls.Add(new Label
+                    {
+                        AutoSize = true,
+                        MaximumSize = new Size(620, 0),
+                        Margin = new Padding(20, 8, 0, 12),
+                        ForeColor = ModernTheme.SubtleText,
+                        Text = "To back up this policy's rules and settings, use Export (JSON) on the toolbar."
+                    });
+                }
+
                 if (category == "Personal")
                 {
                     // On-device AI name detection lives on the dedicated PhEye tab (see BuildPhEyeModelsTab).
