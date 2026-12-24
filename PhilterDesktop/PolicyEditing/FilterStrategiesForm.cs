@@ -190,22 +190,28 @@ namespace PhilterDesktop.PolicyEditing
             }
         }
 
+        
         private void ShowSubnetRuleHelp()
         {
-            // Use real line breaks rather than literal backslash-n characters.
             const string message =
                 "To create a subnet-style IP address rule:" + Environment.NewLine +
                 Environment.NewLine +
                 "1. Open Technical > IP Address and click New." + Environment.NewLine +
-                "2. Choose \\"Replace with a fixed value\\" and enter a replacement, such as Home-Network." + Environment.NewLine +
-                "3. Check \\"Only apply when\\"." + Environment.NewLine +
-                "4. Set When to \\"Matched text\\"." + Environment.NewLine +
-                "5. Set Is to \\"starts with\\"." + Environment.NewLine +
-                "6. Enter the subnet prefix, for example 192.168.1." + Environment.NewLine +
-                "7. Click OK." + Environment.NewLine +
+                Environment.NewLine +
+                "2. Create a new rule:" + Environment.NewLine +
+                "   • Filter strategy > Replace with a fixed value." + Environment.NewLine +
+                "   • Replace text with > Home-Network (for example)." + Environment.NewLine +
+                Environment.NewLine +
+                "3. Conditional Section:" + Environment.NewLine +
+                "   • Only apply when > Check (enable)." + Environment.NewLine +
+                "   • When: Matched Text." + Environment.NewLine +
+                "   • Is: Starts with." + Environment.NewLine +
+                "   • Value: Enter the subnet prefix, for example 192.168.1." + Environment.NewLine +
+                Environment.NewLine +
+                "4. Click OK to save." + Environment.NewLine +
                 Environment.NewLine +
                 "This matches IP addresses beginning with 192.168.1. Keep more specific subnet rules above broader rules.";
-
+        
             MessageBox.Show(
                 this,
                 message,
