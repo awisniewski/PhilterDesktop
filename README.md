@@ -25,7 +25,7 @@ no internet connection.
 
 ![Philter Desktop main window](images/main-form.png)
 
-## Get Philter Desktop 
+## Get Philter Desktop
 
 Install Philter Desktop from the
 [Microsoft Store](https://apps.microsoft.com/store/detail/XPFMJ16DZWWFV5), or download the installer
