@@ -485,7 +485,7 @@ namespace PhilterDesktop.PolicyEditing
                 IEnumerable existing = (IEnumerable?)strategiesProp.GetValue(filter) ?? Array.Empty<object>();
                 using var dlg = new FilterStrategiesForm(
                     name, existing, strategyType, toggles, _policy,
-                    enableReordering: filterProp.Name == "IpAddresses");
+                    enableReordering: filterProp.Name == "IpAddress");
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                 {
                     IList result = dlg.BuildResultList();
