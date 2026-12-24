@@ -53,8 +53,9 @@ namespace PhilterDesktop.PolicyEditing
         private readonly Button _moveDown = new() { Text = "Move Down", Size = ButtonSize, Enabled = false };
         // Keep this wide enough for the full label at 100% and high-DPI scaling.
         private readonly Button _importExport = new() { Text = "Import / Export Rules…", Size = new Size(160, 48) };
-        private readonly TextBox _replacementPrefix = new() { Text = "{{{", Width = 72 };
-        private readonly TextBox _replacementSuffix = new() { Text = "}}}", Width = 72 };
+        // Keep wrapper values as data, not controls owned by a temporary dialog.
+        private string _replacementPrefix = "{{{";
+        private string _replacementSuffix = "}}}";
         private readonly Button _ok = new() { Text = "OK", DialogResult = DialogResult.OK, Size = ButtonSize };
         private readonly Button _cancel = new() { Text = "Cancel", DialogResult = DialogResult.Cancel, Size = ButtonSize };
 
@@ -227,7 +228,6 @@ namespace PhilterDesktop.PolicyEditing
             var import = new Button { Text = "Import TXT…", Size = new Size(112, 36) };
             var export = new Button { Text = "Export TXT…", Size = new Size(112, 36) };
             var close = new Button { Text = "Close", DialogResult = DialogResult.OK, Size = new Size(90, 34) };
-            import.Click += (_, _) => OnImport(this, EventArgs.Empty);
             export.Click += (_, _) => OnExport(this, EventArgs.Empty);
 
             var actions = new FlowLayoutPanel
@@ -243,6 +243,12 @@ namespace PhilterDesktop.PolicyEditing
             content.Controls.Add(example);
             content.Controls.Add(actions);
 
+            // These TextBoxes belong to this temporary dialog. Never reuse controls
+            // from the parent form: disposing this dialog would dispose them too.
+            var replacementPrefix = new TextBox { Text = _replacementPrefix, Width = 72 };
+            var replacementSuffix = new TextBox { Text = _replacementSuffix, Width = 72 };
+            import.Click += (_, _) => OnImport(this, EventArgs.Empty, replacementPrefix.Text, replacementSuffix.Text);
+
             var wrapperPanel = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill,
@@ -252,9 +258,9 @@ namespace PhilterDesktop.PolicyEditing
             };
             wrapperPanel.Controls.Add(new Label { Text = "Import wrapper (new entries only):", AutoSize = true, Margin = new Padding(0, 5, 8, 0) });
             wrapperPanel.Controls.Add(new Label { Text = "Prefix", AutoSize = true, Margin = new Padding(0, 5, 4, 0) });
-            wrapperPanel.Controls.Add(_replacementPrefix);
+            wrapperPanel.Controls.Add(replacementPrefix);
             wrapperPanel.Controls.Add(new Label { Text = "Suffix", AutoSize = true, Margin = new Padding(12, 5, 4, 0) });
-            wrapperPanel.Controls.Add(_replacementSuffix);
+            wrapperPanel.Controls.Add(replacementSuffix);
 
             var bottom = new FlowLayoutPanel
             {
@@ -273,6 +279,10 @@ namespace PhilterDesktop.PolicyEditing
             ModernTheme.Apply(dialog);
             dialog.AcceptButton = close;
             dialog.ShowDialog(this);
+
+            // Preserve the user's wrapper settings for the next time this dialog opens.
+            _replacementPrefix = replacementPrefix.Text;
+            _replacementSuffix = replacementSuffix.Text;
         }
 
         private void OnAdd(object? sender, EventArgs e)
@@ -318,7 +328,7 @@ namespace PhilterDesktop.PolicyEditing
             }
         }
 
-        private void OnImport(object? sender, EventArgs e)
+        private void OnImport(object? sender, EventArgs e, string replacementPrefix, string replacementSuffix)
         {
             using var dialog = new OpenFileDialog
             {
@@ -359,7 +369,7 @@ namespace PhilterDesktop.PolicyEditing
                 string replacementName = lines[i];
                 string pattern = lines[i + 1];
                 string replacement = ApplyImportWrapper(
-                    replacementName, _replacementPrefix.Text, _replacementSuffix.Text);
+                    replacementName, replacementPrefix, replacementSuffix);
 
                 if (!RegexSafety.IsValidPattern(pattern, out _))
                 {
