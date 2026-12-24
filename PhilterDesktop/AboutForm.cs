@@ -38,6 +38,13 @@ namespace PhilterDesktop
             AutoSize = true
         };
 
+        private readonly Label lblBuildInfo = new()
+        {
+            Name = "lblBuildInfo",
+            AutoSize = true,
+            Visible = false
+        };
+
         public AboutForm() : this(null)
         {
         }
@@ -53,6 +60,8 @@ namespace PhilterDesktop
             lblEdition.ForeColor = SystemColors.GrayText;
             lblPurpose.Font = new Font(lblVersion.Font.FontFamily, Math.Max(7f, lblVersion.Font.Size - 1f));
             lblPurpose.ForeColor = SystemColors.GrayText;
+            lblBuildInfo.Font = new Font(lblVersion.Font.FontFamily, Math.Max(7f, lblVersion.Font.Size - 2f));
+            lblBuildInfo.ForeColor = SystemColors.GrayText;
             ModernTheme.MakePrimary(btnOK);
             LoadVersionInfo();
         }
@@ -82,7 +91,7 @@ namespace PhilterDesktop
         {
             linkLicenses.LinkClicked += (_, _) => Open(LicensesTarget(AppContext.BaseDirectory));
             var wrap = new Size(lblDescription.Width + LogicalToDeviceUnits(15), 0);
-            foreach (Label label in new[] { lblPurpose, lblDescription, lblLicense, lblReview })
+            foreach (Label label in new[] { lblBuildInfo, lblPurpose, lblDescription, lblLicense, lblReview })
             {
                 label.AutoSize = true;
                 label.MaximumSize = wrap;
@@ -105,6 +114,7 @@ namespace PhilterDesktop
                 (lblTitle, 0),
                 (lblVersion, LogicalToDeviceUnits(2)),
                 (lblEdition, 0),
+                (lblBuildInfo, 0),
                 (lblPurpose, 0),
                 (lblDescription, gap),
                 (lblLicense, gap),
@@ -162,6 +172,14 @@ namespace PhilterDesktop
                 ? (asm.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "?")
                 : informational.Split('+')[0];
             lblVersion.Text = $"Version {display}";
+
+            string? ciBuildNumber = asm.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(attribute => attribute.Key == "WizCiBuildNumber")?.Value;
+            if (!string.IsNullOrWhiteSpace(ciBuildNumber))
+            {
+                lblBuildInfo.Text = $"CI build #{ciBuildNumber}";
+                lblBuildInfo.Visible = true;
+            }
         }
 
         private void btnOK_Click(object sender, EventArgs e)
