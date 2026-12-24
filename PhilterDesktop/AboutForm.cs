@@ -174,10 +174,10 @@ namespace PhilterDesktop
             lblVersion.Text = $"Version {display}";
 
             string? ciBuildNumber = asm.GetCustomAttributes<AssemblyMetadataAttribute>()
-                .FirstOrDefault(attribute => attribute.Key == "WizCiBuildNumber")?.Value;
+                .FirstOrDefault(attribute => attribute.Key == "WizGitHubActionsRunNumber")?.Value;
             if (!string.IsNullOrWhiteSpace(ciBuildNumber))
             {
-                lblBuildInfo.Text = $"CI build #{ciBuildNumber}";
+                lblBuildInfo.Text = $"GitHub Actions build #{ciBuildNumber}";
                 lblBuildInfo.Visible = true;
             }
         }
