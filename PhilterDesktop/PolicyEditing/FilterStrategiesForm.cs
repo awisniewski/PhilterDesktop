@@ -193,7 +193,7 @@ namespace PhilterDesktop.PolicyEditing
         
         private void ShowSubnetRuleHelp()
         {
-            const string message =
+            string message =
                 "To create a subnet-style IP address rule:" + Environment.NewLine +
                 Environment.NewLine +
                 "1. Open Technical > IP Address and click New." + Environment.NewLine +
