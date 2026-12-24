@@ -31,6 +31,13 @@ namespace PhilterDesktop
             AutoSize = true
         };
 
+        private readonly Label lblPurpose = new()
+        {
+            Name = "lblPurpose",
+            Text = "Designed primarily for computer log redaction.",
+            AutoSize = true
+        };
+
         public AboutForm() : this(null)
         {
         }
@@ -44,6 +51,8 @@ namespace PhilterDesktop
             ModernTheme.Apply(this);
             lblEdition.Font = new Font(lblVersion.Font.FontFamily, Math.Max(7f, lblVersion.Font.Size - 1f), FontStyle.Italic);
             lblEdition.ForeColor = SystemColors.GrayText;
+            lblPurpose.Font = new Font(lblVersion.Font.FontFamily, Math.Max(7f, lblVersion.Font.Size - 1f));
+            lblPurpose.ForeColor = SystemColors.GrayText;
             ModernTheme.MakePrimary(btnOK);
             LoadVersionInfo();
         }
@@ -73,7 +82,7 @@ namespace PhilterDesktop
         {
             linkLicenses.LinkClicked += (_, _) => Open(LicensesTarget(AppContext.BaseDirectory));
             var wrap = new Size(lblDescription.Width + LogicalToDeviceUnits(15), 0);
-            foreach (Label label in new[] { lblDescription, lblLicense, lblReview })
+            foreach (Label label in new[] { lblPurpose, lblDescription, lblLicense, lblReview })
             {
                 label.AutoSize = true;
                 label.MaximumSize = wrap;
@@ -96,6 +105,7 @@ namespace PhilterDesktop
                 (lblTitle, 0),
                 (lblVersion, LogicalToDeviceUnits(2)),
                 (lblEdition, 0),
+                (lblPurpose, 0),
                 (lblDescription, gap),
                 (lblLicense, gap),
                 (Row(linkLicense, linkLabelWebsite), gap),
