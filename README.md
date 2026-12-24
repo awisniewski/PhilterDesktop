@@ -1,5 +1,20 @@
 # Philter Desktop
 
+## Wiz Personal Edition
+
+**Wiz Personal Edition** is an unofficial personal fork of Philter Desktop, maintained as a customization and learning project.
+
+This fork retains the original Philter Desktop functionality while adding selected interface improvements and usability enhancements.
+
+### Fork-specific additions
+- **Custom tab:** Additional controls and improvements for managing custom identifiers.
+- **Technical tab:** IP address strategy reordering and subnet-rule help instructions.
+- **About dialog:** Wiz Personal Edition branding and a description of its primary purpose: computer log redaction.
+
+This is an independent community fork and is not an official Philterd release or endorsed product.
+
+
+
 A Windows desktop application for redacting personally identifiable information (PII) from PDF,
 Microsoft Word (`.docx`), Excel (`.xlsx`), CSV, plain text (`.txt`), rich text (`.rtf`), and email
 (`.eml`, `.msg`) files. Scanned, image-only PDFs are read with on-device OCR, so text baked into a
