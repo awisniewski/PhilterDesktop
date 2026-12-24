@@ -192,17 +192,26 @@ namespace PhilterDesktop.PolicyEditing
 
         private void ShowSubnetRuleHelp()
         {
+            // Use real line breaks rather than literal backslash-n characters.
             const string message =
-                "To create a subnet-style IP address rule:\\n\\n" +
-                "1. Open Technical → IP Address and click New.\\n" +
-                "2. Choose “Replace with a fixed value” and enter a replacement, such as Home-Network.\\n" +
-                "3. Check “Only apply when”.\\n" +
-                "4. Set When to “Matched text”.\\n" +
-                "5. Set Is to “starts with”.\\n" +
-                "6. Enter the subnet prefix, for example 192.168.1.\\n" +
-                "7. Click OK.\\n\\n" +
+                "To create a subnet-style IP address rule:" + Environment.NewLine +
+                Environment.NewLine +
+                "1. Open Technical > IP Address and click New." + Environment.NewLine +
+                "2. Choose \\"Replace with a fixed value\\" and enter a replacement, such as Home-Network." + Environment.NewLine +
+                "3. Check \\"Only apply when\\"." + Environment.NewLine +
+                "4. Set When to \\"Matched text\\"." + Environment.NewLine +
+                "5. Set Is to \\"starts with\\"." + Environment.NewLine +
+                "6. Enter the subnet prefix, for example 192.168.1." + Environment.NewLine +
+                "7. Click OK." + Environment.NewLine +
+                Environment.NewLine +
                 "This matches IP addresses beginning with 192.168.1. Keep more specific subnet rules above broader rules.";
-            MessageBox.Show(this, message, "How to create subnet rules?", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+            MessageBox.Show(
+                this,
+                message,
+                "How to create subnet rules?",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
         }
 
         private FlowLayoutPanel BuildOptionsPanel()
