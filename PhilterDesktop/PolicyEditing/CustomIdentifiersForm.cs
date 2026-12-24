@@ -277,7 +277,11 @@ namespace PhilterDesktop.PolicyEditing
 
         private void OnAdd(object? sender, EventArgs e)
         {
-            var identifier = new Identifier();
+            var identifier = new Identifier
+            {
+                // New entries start with an empty pattern; existing entries keep their saved pattern.
+                Pattern = string.Empty
+            };
             using var dlg = new CustomIdentifierForm(identifier);
             if (dlg.ShowDialog(this) == DialogResult.OK)
             {
@@ -530,29 +534,58 @@ namespace PhilterDesktop.PolicyEditing
             MinimizeBox = false;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(420, 210);
+            ClientSize = new Size(540, 350);
+            MinimumSize = new Size(540, 350);
             AcceptButton = _ok;
             CancelButton = _cancel;
 
             var classLabel = new Label { Text = "Classification:", AutoSize = true, Location = new Point(12, 18) };
-            _classification.SetBounds(120, 15, 285, 23);
+            _classification.SetBounds(190, 15, 335, 23);
 
-            var patternLabel = new Label { Text = "Pattern (regex):", AutoSize = true, Location = new Point(12, 50) };
-            _pattern.SetBounds(120, 47, 285, 23);
+            var patternLabel = new Label { Text = "Pattern to match (regex):", AutoSize = true, Location = new Point(12, 50) };
+            _pattern.SetBounds(190, 47, 335, 23);
 
-            var replaceLabel = new Label { Text = "Replace with:", AutoSize = true, Location = new Point(12, 82) };
-            _replaceWith.SetBounds(120, 79, 285, 23);
+            var patternHelp = new Label
+            {
+                Text = "Enter a word or phrase, or use regular-expression syntax for advanced matching.",
+                AutoSize = false,
+                Location = new Point(190, 74),
+                Size = new Size(335, 38),
+                ForeColor = SystemColors.GrayText
+            };
 
-            _caseSensitive.Location = new Point(120, 114);
-            _ok.SetBounds(222, 160, 90, 34);
-            _cancel.SetBounds(318, 160, 90, 34);
+            var replaceLabel = new Label { Text = "Replace with:", AutoSize = true, Location = new Point(12, 124) };
+            _replaceWith.SetBounds(190, 121, 335, 23);
+
+            _caseSensitive.Location = new Point(190, 155);
+
+            var examples = new GroupBox
+            {
+                Text = "Examples",
+                Location = new Point(12, 190),
+                Size = new Size(513, 92)
+            };
+
+            var examplesText = new Label
+            {
+                AutoSize = false,
+                Location = new Point(12, 22),
+                Size = new Size(485, 62),
+                Text =
+                    "Plain text: Acme Corporation" + Environment.NewLine +
+                    @"Regex: \b[A-Z0-9_-]{6,}\b  (matches 6 or more uppercase letters, digits, underscores, or hyphens)"
+            };
+            examples.Controls.Add(examplesText);
+
+            _ok.SetBounds(335, 300, 90, 34);
+            _cancel.SetBounds(431, 300, 94, 34);
 
             Controls.AddRange(new Control[]
             {
                 classLabel, _classification,
-                patternLabel, _pattern,
+                patternLabel, _pattern, patternHelp,
                 replaceLabel, _replaceWith,
-                _caseSensitive, _ok, _cancel
+                _caseSensitive, examples, _ok, _cancel
             });
 
             _classification.Text = identifier.Classification ?? string.Empty;
@@ -571,12 +604,23 @@ namespace PhilterDesktop.PolicyEditing
 
             _ok.Click += (_, _) =>
             {
+                if (string.IsNullOrWhiteSpace(_pattern.Text))
+                {
+                    MessageBox.Show(this,
+                        "Enter a word, phrase, or regular expression to match.",
+                        "Custom Identifier", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    DialogResult = DialogResult.None;
+                    _pattern.Focus();
+                    return;
+                }
+
                 if (!RegexSafety.IsValidPattern(_pattern.Text, out string? error))
                 {
                     MessageBox.Show(this,
                         "That pattern isn't a valid regular expression:" + Environment.NewLine + Environment.NewLine + error,
                         "Custom Identifier", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     DialogResult = DialogResult.None;
+                    _pattern.Focus();
                     return;
                 }
 
