@@ -11,7 +11,7 @@ This fork retains the original Philter Desktop functionality while adding select
 - **Technical tab:** IP address strategy reordering and subnet-rule help instructions.
 - **About dialog:** Wiz Personal Edition branding and a description of its primary purpose: computer log redaction.
 
-This is an independent community fork and is not an official Philterd release or endorsed product.
+This fork builds upon the original Philter Desktop application, retaining its core functionality while introducing the enhancements described above.
 
 
 
@@ -115,6 +115,14 @@ Each filter supports multiple replacement strategies:
 - **Random replacement** — replace with a randomly generated value
 - **Conditional filtering** — apply a strategy only when a condition is met
 - **Scope control** — document-level or context-level replacement
+
+## Maintenance and Updates
+
+Wiz Personal Edition is a personal community project maintained on an as-available basis. Updates may include usability improvements, bug fixes, and selected changes from the original Philter Desktop project.
+
+There is no guaranteed update schedule or commitment to ongoing maintenance. Security fixes and upstream changes may not be incorporated immediately, or at all. Users should not assume that this fork will always remain current with the original project.
+
+For users requiring an actively maintained application with ongoing updates and support, refer to the official [Philter Desktop releases](https://philterd.ai/philter-desktop/download/).
 
 ## License
 
