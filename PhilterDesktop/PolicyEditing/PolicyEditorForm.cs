@@ -297,6 +297,17 @@ namespace PhilterDesktop.PolicyEditing
                 foreach (PropertyInfo prop in members)
                 {
                     AddFilterRow(inner, prop);
+                    if (category == "Technical" && prop.Name == "IpAddress")
+                    {
+                        inner.Controls.Add(new Label
+                        {
+                            AutoSize = true,
+                            MaximumSize = new Size(620, 0),
+                            Margin = new Padding(20, 0, 0, 12),
+                            ForeColor = ModernTheme.SubtleText,
+                            Text = "IP address strategies are evaluated from top to bottom. The first matching strategy is applied. Keep broad/default rules at the bottom so specific rules are evaluated first."
+                        });
+                    }
                     placed.Add(prop.Name);
                 }
 

@@ -46,6 +46,12 @@ namespace PhilterDesktop.PolicyEditing
         private readonly Button _remove = new() { Text = "Remove", Size = ButtonSize, Enabled = false };
         private readonly Button _moveUp = new() { Text = "Move Up", Size = ButtonSize, Enabled = false };
         private readonly Button _moveDown = new() { Text = "Move Down", Size = ButtonSize, Enabled = false };
+        private readonly Button _subnetHelp = new()
+        {
+            Text = "How to create subnet rules?",
+            Size = new Size(180, 34),
+            Visible = false
+        };
         private readonly Button _ok = new() { Text = "OK", DialogResult = DialogResult.OK, Size = ButtonSize };
         private readonly Button _cancel = new() { Text = "Cancel", DialogResult = DialogResult.Cancel, Size = ButtonSize };
 
@@ -55,6 +61,7 @@ namespace PhilterDesktop.PolicyEditing
         {
             _display = filterTypeDisplay;
             _enableReordering = enableReordering;
+            _subnetHelp.Visible = enableReordering;
             _policy = policy;
             _strategyType = strategyType;
             _items = existing.Cast<AbstractFilterStrategy>().ToList();
@@ -65,8 +72,8 @@ namespace PhilterDesktop.PolicyEditing
             // Grow the dialog so the Options section (if any) sits above the strategies list without
             // squeezing it.
             int optionsHeight = OptionsHeight();
-            ClientSize = new Size(460, 340 + optionsHeight);
-            MinimumSize = new Size(380, 300 + optionsHeight);
+            ClientSize = new Size(enableReordering ? 560 : 460, 340 + optionsHeight);
+            MinimumSize = new Size(enableReordering ? 500 : 380, 300 + optionsHeight);
             AcceptButton = _ok;
             CancelButton = _cancel;
 
@@ -79,6 +86,7 @@ namespace PhilterDesktop.PolicyEditing
             _remove.Click += OnRemove;
             _moveUp.Click += (_, _) => MoveSelected(-1);
             _moveDown.Click += (_, _) => MoveSelected(1);
+            _subnetHelp.Click += (_, _) => ShowSubnetRuleHelp();
             // Copy the option checkboxes back into the toggles when the user accepts. The button's
             // DialogResult closes the form after this handler runs, so the caller sees the new values.
             _ok.Click += (_, _) => ApplyOptions();
@@ -152,9 +160,15 @@ namespace PhilterDesktop.PolicyEditing
 
         private void BuildLayout()
         {
-            var buttons = new FlowLayoutPanel { Dock = DockStyle.Right, FlowDirection = FlowDirection.TopDown, Width = 112, Padding = new Padding(8) };
+            var buttons = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Right,
+                FlowDirection = FlowDirection.TopDown,
+                Width = _enableReordering ? 204 : 112,
+                Padding = new Padding(8)
+            };
             buttons.Controls.AddRange(_enableReordering
-                ? new Control[] { _new, _edit, _remove, _moveUp, _moveDown }
+                ? new Control[] { _new, _edit, _remove, _moveUp, _moveDown, _subnetHelp }
                 : new Control[] { _new, _edit, _remove });
 
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 58, Padding = new Padding(8) };
@@ -174,6 +188,21 @@ namespace PhilterDesktop.PolicyEditing
                 _optionsPanel = BuildOptionsPanel();
                 Controls.Add(_optionsPanel);
             }
+        }
+
+        private void ShowSubnetRuleHelp()
+        {
+            const string message =
+                "To create a subnet-style IP address rule:\\n\\n" +
+                "1. Open Technical → IP Address and click New.\\n" +
+                "2. Choose “Replace with a fixed value” and enter a replacement, such as Home-Network.\\n" +
+                "3. Check “Only apply when”.\\n" +
+                "4. Set When to “Matched text”.\\n" +
+                "5. Set Is to “starts with”.\\n" +
+                "6. Enter the subnet prefix, for example 192.168.1.\\n" +
+                "7. Click OK.\\n\\n" +
+                "This matches IP addresses beginning with 192.168.1. Keep more specific subnet rules above broader rules.";
+            MessageBox.Show(this, message, "How to create subnet rules?", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private FlowLayoutPanel BuildOptionsPanel()
