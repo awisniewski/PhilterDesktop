@@ -72,8 +72,8 @@ namespace PhilterDesktop.PolicyEditing
             // Grow the dialog so the Options section (if any) sits above the strategies list without
             // squeezing it.
             int optionsHeight = OptionsHeight();
-      	    ClientSize = new Size(enableReordering ? 680 : 460, 420 + optionsHeight);
-	    MinimumSize = new Size(enableReordering ? 600 : 380, 360 + optionsHeight);
+      	    ClientSize = new Size(enableReordering ? 680 : 460, 460 + optionsHeight);
+	    	MinimumSize = new Size(enableReordering ? 600 : 380, 400 + optionsHeight);
             AcceptButton = _ok;
             CancelButton = _cancel;
 
@@ -164,6 +164,8 @@ namespace PhilterDesktop.PolicyEditing
             {
                 Dock = DockStyle.Right,
                 FlowDirection = FlowDirection.TopDown,
+				WrapContents = false,
+    			AutoScroll = true,
                 Width = _enableReordering ? 204 : 112,
                 Padding = new Padding(8)
             };
