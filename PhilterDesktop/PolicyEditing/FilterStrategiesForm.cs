@@ -72,8 +72,8 @@ namespace PhilterDesktop.PolicyEditing
             // Grow the dialog so the Options section (if any) sits above the strategies list without
             // squeezing it.
             int optionsHeight = OptionsHeight();
-            ClientSize = new Size(enableReordering ? 560 : 460, 340 + optionsHeight);
-            MinimumSize = new Size(enableReordering ? 500 : 380, 300 + optionsHeight);
+      	    ClientSize = new Size(enableReordering ? 680 : 460, 420 + optionsHeight);
+	    MinimumSize = new Size(enableReordering ? 600 : 380, 360 + optionsHeight);
             AcceptButton = _ok;
             CancelButton = _cancel;
 
@@ -179,6 +179,56 @@ namespace PhilterDesktop.PolicyEditing
 
             Controls.Add(listPanel);
             Controls.Add(buttons);
+
+            // Keep IP guidance inside the IP strategy dialog, where users are arranging these rules.
+            // The panel sits above the OK/Cancel row and uses a little of the list's vertical space.
+            if (_enableReordering)
+            {
+                var infoPanel = new FlowLayoutPanel
+                {
+                    Dock = DockStyle.Bottom,
+                    FlowDirection = FlowDirection.TopDown,
+                    WrapContents = false,
+                    Height = 112,
+                    Padding = new Padding(12, 6, 12, 4)
+                };
+                infoPanel.Controls.Add(new Label
+                {
+                    Text = "IP Redaction Processing Order",
+                    AutoSize = true,
+                    Font = new Font(ModernTheme.UiFont, FontStyle.Bold),
+                    Margin = new Padding(0, 0, 0, 1)
+                });
+                infoPanel.Controls.Add(new Label
+                {
+          		Text = "IP address strategies are evaluated from top to bottom. The first matching strategy is applied." + Environment.NewLine +
+       			"Keep specific rules above broad/default rules.",
+
+                    AutoSize = true,
+                    MaximumSize = new Size(520, 0),
+                    ForeColor = ModernTheme.SubtleText,
+                    Font = new Font(ModernTheme.UiFont.FontFamily, 8f),
+                    Margin = new Padding(0, 0, 0, 5)
+                });
+                infoPanel.Controls.Add(new Label
+                {
+                    Text = "Add the broad/default rule again",
+                    AutoSize = true,
+                    Font = new Font(ModernTheme.UiFont, FontStyle.Bold),
+                    Margin = new Padding(0, 0, 0, 1)
+                });
+                infoPanel.Controls.Add(new Label
+                {
+                    Text = "Click New, leave Strategy set to Redact and Only apply when unchecked, then click OK. The rule is added at the bottom.",
+                    AutoSize = true,
+                    MaximumSize = new Size(520, 0),
+                    ForeColor = ModernTheme.SubtleText,
+                    Font = new Font(ModernTheme.UiFont.FontFamily, 8f),
+                    Margin = new Padding(0)
+                });
+                Controls.Add(infoPanel);
+            }
+
             Controls.Add(bottom);
 
             // Options span the full width at the very top (added last so it docks first). Only shown for

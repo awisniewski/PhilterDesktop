@@ -297,17 +297,6 @@ namespace PhilterDesktop.PolicyEditing
                 foreach (PropertyInfo prop in members)
                 {
                     AddFilterRow(inner, prop);
-                    if (category == "Technical" && prop.Name == "IpAddress")
-                    {
-                        inner.Controls.Add(new Label
-                        {
-                            AutoSize = true,
-                            MaximumSize = new Size(620, 0),
-                            Margin = new Padding(20, 0, 0, 12),
-                            ForeColor = ModernTheme.SubtleText,
-                            Text = "IP address strategies are evaluated from top to bottom. The first matching strategy is applied. Keep broad/default rules at the bottom so specific rules are evaluated first."
-                        });
-                    }
                     placed.Add(prop.Name);
                 }
 
@@ -335,12 +324,14 @@ namespace PhilterDesktop.PolicyEditing
                     {
                         AutoSize = false,
                         Width = 620,
-                        Height = 66,
+                        Height = 94,
                         TextAlign = ContentAlignment.MiddleLeft,
                         Padding = new Padding(10),
                         Margin = new Padding(0, 14, 0, 0),
                         BorderStyle = BorderStyle.FixedSingle,
-                        Text = "Processing Order: Custom Identifier rules are processed after the built-in filter rules. If a built-in rule matches the same text, its replacement may take precedence."
+                        Text = "Processing Order: Custom Identifier rules are processed after the built-in filter rules." + Environment.NewLine +
+			"If a built-in rule matches the same text, its replacement may take precedence." + Environment.NewLine + Environment.NewLine +
+                               "IP Address Rules: For IP address filtering and subnet rules, use Technical > IP Address."
                     });
                 }
             }
